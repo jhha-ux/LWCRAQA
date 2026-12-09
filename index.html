@@ -742,9 +742,8 @@ const linkCell = isAdmin
 ? `<td class="link-cell" onclick="toggleLinkEdit(this, ${actualIdx})">${linkHtml}</td>`
 : `<td>${linkHtml}</td>`;
 
-const qaKey='QA_ROW_'+(r.date||'x')+'_'+(r.product||'x').substring(0,15);
-const qaVal=(()=>{try{return localStorage.getItem(qaKey)||'';}catch(e){return '';}})()||'';
-const qaCell=isAdmin?`<td class="qa-cell"><textarea class="qa-ta" data-qk="${qaKey}" onblur="saveQA(this)">${qaVal.replace(/</g,'&lt;')}</textarea></td>`:`<td class="qa-cell"><span class="qa-view">${qaVal?qaVal.replace(/</g,'&lt;'):'-'}</span></td>`;
+const qaVal = String(r.qa||'');
+const qaCell=isAdmin?`<td class="qa-cell"><textarea class="qa-ta" data-idx="${actualIdx}" onblur="saveQA(this)">${qaVal.replace(/</g,'&lt;')}</textarea></td>`:`<td class="qa-cell"><span class="qa-view">${qaVal?qaVal.replace(/</g,'&lt;'):'-'}</span></td>`;
 const deleteCell = isAdmin
 ? `<td style="text-align:center;">
 <button class="delete-btn" onclick="deleteSingle(event, ${actualIdx})" title="삭제">×</button>
@@ -770,7 +769,19 @@ ${deleteCell}
 renderPagination(totalPages, filtered.length);
 }
 
-function saveQA(el){try{const k=el.getAttribute('data-qk');if(k)localStorage.setItem(k,el.value);}catch(e){}}
+async function saveQA(el){
+  const idx = parseInt(el.getAttribute('data-idx'));
+  const r = data[idx];
+  if (!r || String(r.qa||'') === el.value) return;
+  try {
+    const res = await api({ action:'updateQA', rowIndex: r._rowIndex, qa: el.value });
+    if (res.success) {
+      r.qa = el.value;
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+      showToast('✅ 품질의견이 저장되었습니다.');
+    } else { showToast('❌ 품질의견 저장 실패'); }
+  } catch(e) { showToast('❌ 품질의견 저장 실패'); }
+}
 
 function renderPagination(totalPages, totalCount) {
 const el = document.getElementById('pagination');
